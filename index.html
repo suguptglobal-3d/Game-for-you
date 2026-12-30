@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>INDIAN LIFE 2027 - Village Prototype</title>
+<style>
+html,body{margin:0;width:100%;height:100%;overflow:hidden;touch-action:none;font-family:Arial,sans-serif;background:#9bd5f3}
+#game{width:100%;height:100%;display:block;touch-action:none}
+#hud{position:fixed;inset:0;pointer-events:none;color:white;text-shadow:0 2px 4px #243746}
+.panel{position:absolute;top:12px;left:12px;padding:10px 13px;border-radius:12px;background:#102b3ddd;font-weight:bold}
+#mission{top:66px;font-size:12px;font-weight:normal;max-width:220px;line-height:1.5}
+#joy,#look{position:absolute;bottom:24px;width:120px;height:120px;border:2px solid #ffffff99;border-radius:50%;background:#ffffff30;pointer-events:auto;touch-action:none}
+#joy{left:20px}#knob{position:absolute;left:34px;top:34px;width:48px;height:48px;border-radius:50%;background:#ffffffcc;border:2px solid white}
+#look{right:18px;display:grid;place-items:center;font-size:11px;font-weight:bold}
+#talk{position:absolute;right:40px;bottom:158px;width:72px;height:72px;border-radius:50%;border:2px solid white;background:#eda72a;color:white;font-weight:bold;pointer-events:auto}
+#toast{position:absolute;left:50%;bottom:18%;transform:translateX(-50%);background:#102b3ddd;padding:10px 14px;border-radius:12px;opacity:0;transition:opacity .2s}
+#toast.show{opacity:1}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="hud">
+ <div class="panel">🇮🇳 INDIAN LIFE 2027<br><small>VILLAGE PROTOTYPE v0.1</small></div>
+ <div class="panel" id="mission">MISSION 01<br><b>Village Explorer</b><br>Walk to the golden marker near the well.</div>
+ <div id="joy"><div id="knob"></div></div>
+ <div id="look">DRAG TO<br>LOOK</div>
+ <button id="talk">TALK</button>
+ <div id="toast">Welcome to your village!</div>
+</div>
+<script src="https://cdn.babylonjs.com/babylon.js"></script>
+<script>
+(function(){
+const canvas=document.getElementById("game");
+const engine=new BABYLON.Engine(canvas,true,{preserveDrawingBuffer:true,stencil:true});
+const scene=new BABYLON.Scene(engine);scene.clearColor=new BABYLON.Color4(.59,.81,.94,1);
+const light=new BABYLON.HemisphericLight("sky",new BABYLON.Vector3(0,1,0),scene);light.intensity=.9;
+const sun=new BABYLON.DirectionalLight("sun",new BABYLON.Vector3(-.5,-1,.4),scene);sun.intensity=.7;
+const camera=new BABYLON.FreeCamera("camera",new BABYLON.Vector3(0,5,-10),scene);camera.fov=.85;camera.inputs.clear();
+function material(n,c){const m=new BABYLON.StandardMaterial(n,scene);m.diffuseColor=BABYLON.Color3.FromHexString(c);return m;}
+const grass=material("grass","#78b95b"),dust=material("dust","#b9a58a"),cream=material("cream","#f1d7a5"),pink=material("pink","#e98d7e"),yellow=material("yellow","#efbd72"),roof=material("roof","#a84e38"),wood=material("wood","#765039"),green=material("leaves","#39894c"),blue=material("water","#4da9d8");
+const ground=BABYLON.MeshBuilder.CreateGround("land",{width:100,height:100},scene);ground.material=grass;
+const road=BABYLON.MeshBuilder.CreateBox("road",{width:12,height:.1,depth:100},scene);road.position.y=.04;road.material=dust;
+const lane=BABYLON.MeshBuilder.CreateBox("lane",{width:48,height:.1,depth:5},scene);lane.position.set(0,.05,12);lane.material=cream;
+function house(x,z,w,d,col){const b=BABYLON.MeshBuilder.CreateBox("house",{width:w,height:3,depth:d},scene);b.position.set(x,1.5,z);b.material=col;const r=BABYLON.MeshBuilder.CreateCylinder("roof",{diameter:1,height:.12,tessellation:4},scene);r.position.set(x,3.15,z);r.scaling.set(w*.85,1,d*.85);r.rotation.y=Math.PI/4;r.material=roof;const door=BABYLON.MeshBuilder.CreateBox("door",{width:.9,height:1.8,depth:.12},scene);door.position.set(x,.9,z-d/2-.08);door.material=wood;}
+house(-13,5,8,7,yellow);house(14,7,9,7,pink);house(-15,25,7,8,cream);house(16,28,8,8,yellow);house(-25,-13,8,7,pink);house(25,-16,9,8,cream);
+function tree(x,z,s){const t=BABYLON.MeshBuilder.CreateCylinder("trunk",{height:2.5*s,diameter:.5*s},scene);t.position.set(x,1.25*s,z);t.material=wood;const c=BABYLON.MeshBuilder.CreateSphere("crown",{diameter:3*s,segments:8},scene);c.position.set(x,3*s,z);c.material=green;}
+[[-28,8,1], [28,8,1.2],[-30,29,1],[29,31,1.2],[-25,-28,1.2],[26,-30,1],[7,-37,1.1],[35,-3,1],[-37,-3,1]].forEach(v=>tree(v[0],v[1],v[2]));
+const well=BABYLON.MeshBuilder.CreateCylinder("well",{height:1.1,diameter:3,tessellation:12},scene);well.position.set(5,.55,18);well.material=cream;
+const water=BABYLON.MeshBuilder.CreateCylinder("water",{height:.08,diameter:2.3},scene);water.position.set(5,1.12,18);water.material=blue;
+const marker=BABYLON.MeshBuilder.CreateCylinder("mission marker",{height:.15,diameter:2,tessellation:24},scene);marker.position.set(5,.15,22);marker.material=material("gold","#ffd23f");
+const player=new BABYLON.TransformNode("player",scene);
+const body=BABYLON.MeshBuilder.CreateCapsule("body",{height:1.5,radius:.4},scene);body.parent=player;body.position.y=1.25;body.material=material("shirt","#2879b9");
+const head=BABYLON.MeshBuilder.CreateSphere("head",{diameter:.9,segments:12},scene);head.parent=player;head.position.y=2.3;head.material=material("skin","#c98758");
+const leg1=BABYLON.MeshBuilder.CreateBox("leg1",{width:.27,height:.7,depth:.28},scene);leg1.parent=player;leg1.position.set(-.2,.35,0);leg1.material=material("pants","#34445c");
+const leg2=leg1.clone("leg2");leg2.parent=player;leg2.position.x=.2;player.position.set(0,0,-8);
+let yaw=0,pitch=.2,mx=0,my=0,walking=false,done=false;
+const joy=document.getElementById("joy"),knob=document.getElementById("knob"),look=document.getElementById("look");
+let joyId=null,lookId=null,last=null;
+function stick(dx,dy){const max=38,len=Math.hypot(dx,dy)||1,k=Math.min(1,max/len);dx*=k;dy*=k;knob.style.transform="translate("+dx+"px,"+dy+"px)";mx=dx/max;my=dy/max;walking=Math.hypot(mx,my)>.12;}
+joy.addEventListener("pointerdown",e=>{joyId=e.pointerId;joy.setPointerCapture(joyId);const r=joy.getBoundingClientRect();stick(e.clientX-r.left-r.width/2,e.clientY-r.top-r.height/2);});
+joy.addEventListener("pointermove",e=>{if(e.pointerId!==joyId)return;const r=joy.getBoundingClientRect();stick(e.clientX-r.left-r.width/2,e.clientY-r.top-r.height/2);});
+function stop(){joyId=null;stick(0,0);knob.style.transform="translate(0,0)";}
+joy.addEventListener("pointerup",stop);joy.addEventListener("pointercancel",stop);
+look.addEventListener("pointerdown",e=>{lookId=e.pointerId;last={x:e.clientX,y:e.clientY};look.setPointerCapture(lookId);});
+look.addEventListener("pointermove",e=>{if(e.pointerId!==lookId)return;yaw-=(e.clientX-last.x)*.008;pitch=Math.max(-.05,Math.min(.65,pitch+(e.clientY-last.y)*.003));last={x:e.clientX,y:e.clientY};});
+function stopLook(){lookId=null;last=null;}look.addEventListener("pointerup",stopLook);look.addEventListener("pointercancel",stopLook);
+function toast(s){const el=document.getElementById("toast");el.textContent=s;el.classList.add("show");setTimeout(()=>el.classList.remove("show"),2200);}
+toast("Welcome! Explore your village.");
+document.getElementById("talk").onclick=()=>{const d=BABYLON.Vector3.Distance(player.position,new BABYLON.Vector3(5,0,18));toast(d<5?"Village well: Fresh water for everyone!":"Explore the village and find the golden marker.");};
+engine.runRenderLoop(()=>{
+const dt=Math.min(engine.getDeltaTime()/1000,.05);
+if(walking){const f=new BABYLON.Vector3(Math.sin(yaw),0,Math.cos(yaw));const r=new BABYLON.Vector3(Math.cos(yaw),0,-Math.sin(yaw));const dir=f.scale(-my).add(r.scale(mx));if(dir.lengthSquared()>.001){dir.normalize();player.position.addInPlace(dir.scale(6*dt));player.rotation.y=Math.atan2(dir.x,dir.z);}const swing=Math.sin(performance.now()*.012)*.35;leg1.rotation.x=swing;leg2.rotation.x=-swing;}else{leg1.rotation.x=0;leg2.rotation.x=0;}
+player.position.x=BABYLON.Scalar.Clamp(player.position.x,-45,45);player.position.z=BABYLON.Scalar.Clamp(player.position.z,-45,45);
+const target=new BABYLON.Vector3(player.position.x,2,player.position.z);const offset=new BABYLON.Vector3(Math.sin(yaw)*9,4.5+pitch*4,-Math.cos(yaw)*9);camera.position=BABYLON.Vector3.Lerp(camera.position,target.add(offset),.12);camera.setTarget(target);
+marker.position.y=.15+Math.sin(performance.now()*.003)*.08;
+if(!done&&BABYLON.Vector3.Distance(player.position,new BABYLON.Vector3(5,0,22))<2.8){done=true;document.getElementById("mission").innerHTML="MISSION COMPLETE ✓<br><b>Village Explorer</b><br>Well done! Explore the village.";toast("Mission complete! You found the well.");}
+scene.render();
+});
+window.addEventListener("resize",()=>engine.resize());
+})();
+</script>
+</body>
+</html>
